@@ -1,0 +1,425 @@
+{
+  "info": {
+    "name": "Product Management System",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080"
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Add product (201)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/products",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "products"
+          ],
+          "query": []
+        },
+        "description": "",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"productName\": \"Wireless Mouse\",\n  \"category\": \"Electronics\",\n  \"description\": \"Bluetooth mouse\",\n  \"price\": 1499.0,\n  \"quantity\": 25\n}"
+        }
+      }
+    },
+    {
+      "name": "2. Display all products (200)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/products",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "products"
+          ],
+          "query": []
+        },
+        "description": ""
+      }
+    },
+    {
+      "name": "3. Get product by ID (200)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/products/1",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "products",
+            "1"
+          ],
+          "query": []
+        },
+        "description": ""
+      }
+    },
+    {
+      "name": "4. Update product (200)",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/products/1",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "products",
+            "1"
+          ],
+          "query": []
+        },
+        "description": "",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"productName\": \"Wireless Mouse\",\n  \"category\": \"Electronics\",\n  \"description\": \"Bluetooth mouse\",\n  \"price\": 1399.5,\n  \"quantity\": 5\n}"
+        }
+      }
+    },
+    {
+      "name": "5. Delete product (204)",
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/products/1",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "products",
+            "1"
+          ],
+          "query": []
+        },
+        "description": ""
+      }
+    },
+    {
+      "name": "6. Category report",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/products/reports/category?category=Electronics",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "products",
+            "reports",
+            "category"
+          ],
+          "query": [
+            {
+              "key": "category",
+              "value": "Electronics"
+            }
+          ]
+        },
+        "description": ""
+      }
+    },
+    {
+      "name": "7. Price range report",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/products/reports/price?minPrice=100&maxPrice=2000",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "products",
+            "reports",
+            "price"
+          ],
+          "query": [
+            {
+              "key": "minPrice",
+              "value": "100"
+            },
+            {
+              "key": "maxPrice",
+              "value": "2000"
+            }
+          ]
+        },
+        "description": ""
+      }
+    },
+    {
+      "name": "8. Stock report",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/products/reports/stock?status=LOW_STOCK",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "products",
+            "reports",
+            "stock"
+          ],
+          "query": [
+            {
+              "key": "status",
+              "value": "LOW_STOCK"
+            }
+          ]
+        },
+        "description": ""
+      }
+    },
+    {
+      "name": "9. Search by name",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/products/search?name=mouse",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "products",
+            "search"
+          ],
+          "query": [
+            {
+              "key": "name",
+              "value": "mouse"
+            }
+          ]
+        },
+        "description": ""
+      }
+    },
+    {
+      "name": "10. Dashboard stats (extra)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/products/stats",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "products",
+            "stats"
+          ],
+          "query": []
+        },
+        "description": ""
+      }
+    },
+    {
+      "name": "11. Categories list (extra)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/products/categories",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "products",
+            "categories"
+          ],
+          "query": []
+        },
+        "description": ""
+      }
+    },
+    {
+      "name": "N1. Invalid product -> 400",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/products",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "products"
+          ],
+          "query": []
+        },
+        "description": "",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"productName\": \"\",\n  \"category\": \"Electronics\",\n  \"price\": -5,\n  \"quantity\": -1\n}"
+        }
+      }
+    },
+    {
+      "name": "N2. Duplicate product -> 409",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/products",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "products"
+          ],
+          "query": []
+        },
+        "description": "",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"productName\": \"Wireless Mouse\",\n  \"category\": \"Electronics\",\n  \"description\": \"Bluetooth mouse\",\n  \"price\": 1499.0,\n  \"quantity\": 25\n}"
+        }
+      }
+    },
+    {
+      "name": "N3. Unknown ID -> 404",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/products/99999",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "products",
+            "99999"
+          ],
+          "query": []
+        },
+        "description": ""
+      }
+    },
+    {
+      "name": "N4. Invalid price range -> 400",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/products/reports/price?minPrice=500&maxPrice=10",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "products",
+            "reports",
+            "price"
+          ],
+          "query": [
+            {
+              "key": "minPrice",
+              "value": "500"
+            },
+            {
+              "key": "maxPrice",
+              "value": "10"
+            }
+          ]
+        },
+        "description": ""
+      }
+    },
+    {
+      "name": "N5. Invalid stock status -> 400",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/products/reports/stock?status=BROKEN",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "products",
+            "reports",
+            "stock"
+          ],
+          "query": [
+            {
+              "key": "status",
+              "value": "BROKEN"
+            }
+          ]
+        },
+        "description": ""
+      }
+    }
+  ]
+}
