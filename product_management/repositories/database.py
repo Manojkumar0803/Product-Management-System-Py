@@ -1,9 +1,10 @@
-"""Layer 4 access: thin DB-API wrapper for MySQL (PyMySQL) with a SQLite option.
 
-SQL is written once with `%s` placeholders; for SQLite they are rewritten to `?`.
-Each call opens a short-lived connection, commits, and closes it.
-"""
+"""Database access layer: PyMySQL with TLS and SQLite support."""
+
+import os
+import ssl
 import sqlite3
+
 from contextlib import contextmanager
 from dataclasses import dataclass
 from decimal import Decimal
@@ -11,7 +12,7 @@ from typing import Any, Dict, Iterator, List, Sequence
 
 from ..exceptions import DatabaseError
 
-sqlite3.register_adapter(Decimal, str)      # sqlite cannot bind Decimal natively
+sqlite3.register_adapter(Decimal, str)
 
 
 class DuplicateKeyError(Exception):
@@ -44,7 +45,7 @@ CREATE TABLE IF NOT EXISTS Products (
   ProductID    INTEGER PRIMARY KEY AUTOINCREMENT,
   ProductName  VARCHAR(100)  NOT NULL COLLATE NOCASE,
   Category     VARCHAR(100)  NOT NULL COLLATE NOCASE,
-  Description  VARCHAR(500)  NULL,
+  Description  VARCHAR(500) NULL,
   Price        DECIMAL(10,2) NOT NULL,
   Quantity     INTEGER       NOT NULL,
   StockStatus  VARCHAR(20)   NOT NULL,
@@ -58,28 +59,60 @@ class Database:
     def __init__(self, config):
         self.backend = config.DB_BACKEND.lower()
         self.config = config
+
         if self.backend == "mysql":
-            import pymysql                      # imported lazily so SQLite mode needs no driver
+            import pymysql
             self._pymysql = pymysql
             self._integrity = pymysql.err.IntegrityError
             self._driver_error = pymysql.MySQLError
+
         elif self.backend == "sqlite":
             self._integrity = sqlite3.IntegrityError
             self._driver_error = sqlite3.Error
+
         else:
             raise ValueError("DB_BACKEND must be 'mysql' or 'sqlite'")
 
-    # ------------------------------------------------------------ connections
-    def _connect(self, with_database: bool = True):
+    def _connect(self, with_database=True):
         c = self.config
+
         if self.backend == "sqlite":
             conn = sqlite3.connect(c.SQLITE_PATH)
             conn.row_factory = sqlite3.Row
             return conn
-        kwargs = dict(host=c.DB_HOST, port=c.DB_PORT, user=c.DB_USERNAME, password=c.DB_PASSWORD,
-                      charset="utf8mb4", cursorclass=self._pymysql.cursors.DictCursor, autocommit=False)
+
+        kwargs = {
+            "host": c.DB_HOST,
+            "port": c.DB_PORT,
+            "user": c.DB_USERNAME,
+            "password": c.DB_PASSWORD,
+            "charset": "utf8mb4",
+            "cursorclass": self._pymysql.cursors.DictCursor,
+            "autocommit": False,
+            "connect_timeout": 15,
+        }
+
+        # Enable verified TLS for TiDB Cloud.
+        ca_path = getattr(c, "DB_CA", None)
+
+        if not ca_path:
+            raise DatabaseError("DB_CA certificate path is not configured.")
+
+        if not os.path.isabs(ca_path):
+            ca_path = os.path.join(os.getcwd(), ca_path)
+
+        if not os.path.isfile(ca_path):
+            raise DatabaseError(f"CA certificate not found: {ca_path}")
+
+        ssl_context = ssl.create_default_context(cafile=ca_path)
+        ssl_context.verify_mode = ssl.CERT_REQUIRED
+        ssl_context.check_hostname = True
+
+        kwargs["ssl"] = ssl_context
+
         if with_database:
             kwargs["database"] = c.DB_NAME
+
         return self._pymysql.connect(**kwargs)
 
     @contextmanager
@@ -87,47 +120,70 @@ class Database:
         try:
             conn = self._connect()
         except self._driver_error as e:
-            raise DatabaseError(f"Cannot connect to the database: {e}") from e
+            raise DatabaseError(
+                f"Cannot connect to the database: {e}"
+            ) from e
+
         try:
             cur = conn.cursor()
             yield cur
             conn.commit()
+
         except self._integrity as e:
             conn.rollback()
             raise DuplicateKeyError(str(e)) from e
+
         except self._driver_error as e:
             conn.rollback()
             raise DatabaseError(str(e)) from e
+
         finally:
             conn.close()
 
     def _sql(self, sql: str) -> str:
         return sql.replace("%s", "?") if self.backend == "sqlite" else sql
 
-    # ------------------------------------------------------------- operations
-    def query(self, sql: str, params: Sequence[Any] = ()) -> List[Dict[str, Any]]:
+    def query(
+        self,
+        sql: str,
+        params: Sequence[Any] = ()
+    ) -> List[Dict[str, Any]]:
         with self._cursor() as cur:
             cur.execute(self._sql(sql), tuple(params))
-            return [dict(r) for r in cur.fetchall()]
+            return [dict(row) for row in cur.fetchall()]
 
-    def execute(self, sql: str, params: Sequence[Any] = ()) -> ExecResult:
+    def execute(
+        self,
+        sql: str,
+        params: Sequence[Any] = ()
+    ) -> ExecResult:
         with self._cursor() as cur:
             cur.execute(self._sql(sql), tuple(params))
             return ExecResult(cur.rowcount, cur.lastrowid)
 
-    # ----------------------------------------------------------------- schema
     def init_schema(self) -> None:
-        """Create the database (MySQL) and the Products table if they do not exist."""
+        """Create the application database and Products table."""
+
         if self.backend == "mysql":
             try:
                 conn = self._connect(with_database=False)
+
             except self._driver_error as e:
-                raise DatabaseError(f"Cannot connect to MySQL: {e}") from e
+                raise DatabaseError(
+                    f"Cannot connect to TiDB/MySQL: {e}"
+                ) from e
+
             try:
                 with conn.cursor() as cur:
-                    cur.execute(f"CREATE DATABASE IF NOT EXISTS `{self.config.DB_NAME}` "
-                                "CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci")
+                    cur.execute(
+                        f"CREATE DATABASE IF NOT EXISTS `{self.config.DB_NAME}` "
+                        "CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
+                    )
                 conn.commit()
+
             finally:
                 conn.close()
-        self.execute(MYSQL_DDL if self.backend == "mysql" else SQLITE_DDL)
+
+        self.execute(
+            MYSQL_DDL if self.backend == "mysql" else SQLITE_DDL
+        )
